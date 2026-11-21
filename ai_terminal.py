@@ -2472,7 +2472,11 @@ def _save_color_scheme(scheme_data):
             print(f"[ai_terminal] Error writing color scheme file to {p}: {e}")
             _color_scheme_log(f"[save] ERROR writing {p}: {e}")
 
-    _durable_scheme_backup(scheme_data)
+    # Commented out 2026-11-21 (owner): Terminus keeps no copy of the colour scheme,
+    # and this snapshot existed only as a safety net for a reload bug that has since
+    # been fixed. The scheme is regenerated from settings, so the backup is not
+    # absolutely necessary (docs/DEVIATIONS_FROM_TERMINUS.md, section 13).
+    # _durable_scheme_backup(scheme_data)
 
 
 def _ensure_scopes_hydrated_from_disk():
@@ -6002,10 +6006,16 @@ def _do_render(term):
     if not view or not view.is_valid():
         term._render_pending = False
         return
-    if _tsp_render_native(term):
-        # The program is drawing natively (TSP): its document is shown, not screen text rows.
-        term._render_pending = False
-        return
+    # Commented out 2026-11-21 (owner): drawing the program's document as panels
+    # replaces the tab's text, so Find, copy, select, the minimap and the session
+    # text log stop seeing the conversation. That breaks the Terminus invariants
+    # and has no justification (docs/DEVIATIONS_FROM_TERMINUS.md, section 16).
+    # The text path below is the one that stays; the native view is left in place,
+    # unreachable, so it can be restored by uncommenting these four lines.
+    # if _tsp_render_native(term):
+    #     # The program is drawing natively (TSP): its document is shown, not screen text rows.
+    #     term._render_pending = False
+    #     return
     # Defer while selecting/copying: full-buffer replace + caret re-pin wipes it.
     # Poll until selection clears and the post-drag guard expires.
     if _selection_paint_blocked(view, term):
