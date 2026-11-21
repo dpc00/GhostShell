@@ -1572,10 +1572,12 @@ def _tune_profile_panel_html(term):
     Save/Cancel, per explicit instruction: this panel auto-saves on click.
     """
     profile_name = term.profile_name
-    current = _profile_settings(profile_name) or {}
 
     def _row(key, desc, default, respawns):
-        value = bool(current.get(key, default))
+        # Show the value the consumer actually resolves: profile -> global ->
+        # default. Reading only the profile dict showed "on" for a key that is
+        # globally off (record_asciicast, OpenCode profile, 2026-11-21).
+        value = _setting_bool(key, default, profile_name)
         glyph = "☑" if value else "☐"  # ☑ / ☐
         suffix = (
             ' <span style="font-style:italic;">(respawns tab)</span>'
@@ -10444,8 +10446,10 @@ def _toggle_profile_bool(profile_name, key, default):
       shipped profile key by key, so the block never shadows the other profiles.
     """
     global _profiles_cache
-    base = _profile_settings(profile_name) or {}
-    new_value = not bool(base.get(key, default))
+    # Flip the resolved value, not the profile-dict-or-row-default value the
+    # panel used to show: a key absent from the profile but globally off must
+    # flip to on, and vice versa (2026-11-21).
+    new_value = not _setting_bool(key, default, profile_name)
     settings = sublime.load_settings(_SETTINGS_NAME)
 
     def remember(value):
@@ -10535,10 +10539,9 @@ class AiTerminalTuneProfileCommand(sublime_plugin.WindowCommand):
             sublime.status_message("Ai terminal: this tab has no named profile")
             return
 
-        current = _profile_settings(profile_name) or {}
         rows = []
         for key, desc, default in _LIVE_TUNABLE_PROFILE_KEYS:
-            value = bool(current.get(key, default))
+            value = _setting_bool(key, default, profile_name)
             rows.append(["%s: %s" % (key, "on" if value else "off"), desc])
         n_live = len(rows)
         # Respawn-required settings live in the same panel, not a separate
@@ -10546,7 +10549,7 @@ class AiTerminalTuneProfileCommand(sublime_plugin.WindowCommand):
         # respawns, since it cannot do anything until the session is
         # rebuilt anyway.
         for key, desc, default in _REATTACH_TUNABLE_PROFILE_KEYS:
-            value = bool(current.get(key, default))
+            value = _setting_bool(key, default, profile_name)
             rows.append([
                 "%s: %s (respawns on change)" % (key, "on" if value else "off"), desc,
             ])
