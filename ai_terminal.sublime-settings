@@ -921,6 +921,7 @@
             }
         },
         "OpenCode": {
+            "record_asciicast": true,
             "wheel_to_pty": false,
             "mouse_handling": true,
             "page_keys_to_pty": true,
